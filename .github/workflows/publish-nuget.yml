@@ -140,6 +140,9 @@ jobs:
   publish-nuget:
     needs: [build-linux, build-windows, build-macos]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # OIDC token for NuGet trusted publishing
 
     env:
       GIT_TAG: ${{ github.ref_name }}
@@ -205,10 +208,17 @@ jobs:
         working-directory: dotnet/MagikaSharp
         run: dotnet pack -c Release /p:Version=${{ env.NUGET_VERSION }}
 
+      # Trusted publishing: exchanges the GitHub OIDC token for a short-lived NuGet API key
+      - name: NuGet login
+        uses: NuGet/login@v1
+        id: nuget-login
+        with:
+          user: ${{ secrets.NUGET_USER }}   # nuget.org profile name, not email
+
       - name: Publish to NuGet
         working-directory: dotnet/MagikaSharp
         run: |
           dotnet nuget push "bin/Release/*.nupkg" \
             --source https://api.nuget.org/v3/index.json \
-            --api-key ${{ secrets.NUGET_API_KEY }} \
+            --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} \
             --skip-duplicate
