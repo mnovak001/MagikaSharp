@@ -14,6 +14,9 @@ internal static class NativeMagika
     public static extern IntPtr magika_session_new();
 
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr magika_session_new_with_options(uint intraThreads, uint interThreads);
+
+    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
     public static extern void magika_session_free(IntPtr session);
 
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]

@@ -26,9 +26,30 @@ public sealed class MagikaSession : IDisposable
     /// Initializes a new Magika session by constructing a native <c>magika::Session</c>.
     /// </summary>
     /// <exception cref="Exception">Thrown if the native session creation fails.</exception>
-    public MagikaSession()
+    public MagikaSession() : this(null)
     {
-        _ptr = NativeMagika.magika_session_new();
+    }
+
+    /// <summary>
+    /// Initializes a new Magika session with the given ONNX Runtime threading options.
+    /// </summary>
+    /// <param name="options">Threading options, or <c>null</c> for the ONNX Runtime defaults.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if a thread count is negative.</exception>
+    /// <exception cref="Exception">Thrown if the native session creation fails.</exception>
+    /// <remarks>
+    /// Set <see cref="MagikaSessionOptions.IntraOpThreads"/> when the process may use only some
+    /// of the machine's CPUs (cpuset, taskset, container CPU pinning). Otherwise ONNX Runtime
+    /// tries to pin its threads to CPUs outside the allowed set and writes errors to stderr.
+    /// </remarks>
+    public MagikaSession(MagikaSessionOptions options)
+    {
+        options ??= new MagikaSessionOptions();
+        ArgumentOutOfRangeException.ThrowIfNegative(options.IntraOpThreads, nameof(options.IntraOpThreads));
+        ArgumentOutOfRangeException.ThrowIfNegative(options.InterOpThreads, nameof(options.InterOpThreads));
+
+        _ptr = NativeMagika.magika_session_new_with_options(
+            (uint)options.IntraOpThreads,
+            (uint)options.InterOpThreads);
         if (_ptr == IntPtr.Zero)
         {
             throw new Exception("Failed to create Magika session (native pointer is null).");

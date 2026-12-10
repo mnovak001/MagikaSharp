@@ -76,7 +76,28 @@ fn convert_typeinfo(info: &magika::TypeInfo) -> *mut CTypeInfo {
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn magika_session_new() -> *mut Session {
-    Box::into_raw(Box::new(Session::new().unwrap()))
+    unsafe { magika_session_new_with_options(0, 0) }
+}
+
+/// Thread counts of 0 keep the ONNX Runtime default. A non-zero intra-op count also
+/// stops ONNX Runtime from pinning threads to CPUs (which fails under a restricted cpuset).
+/// Returns null if the session cannot be created.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn magika_session_new_with_options(
+    intra_threads: u32,
+    inter_threads: u32,
+) -> *mut Session {
+    let mut builder = Session::builder();
+    if intra_threads > 0 {
+        builder = builder.with_intra_threads(intra_threads as usize);
+    }
+    if inter_threads > 0 {
+        builder = builder.with_inter_threads(inter_threads as usize);
+    }
+    match builder.build() {
+        Ok(s) => Box::into_raw(Box::new(s)),
+        Err(_) => std::ptr::null_mut(),
+    }
 }
 
 #[unsafe(no_mangle)]
