@@ -50,6 +50,21 @@ Console.WriteLine($"IsText: {info.IsText}");
 
 ---
 
+### Threading / restricted CPUs
+
+In containers with a cpuset, `taskset`, or Kubernetes CPU pinning, set the intra-op thread count.
+Otherwise ONNX Runtime pins its threads to CPUs outside the allowed set and writes
+`pthread_setaffinity_np failed` errors to stderr:
+
+```csharp
+using var magika = new MagikaSession(new MagikaSessionOptions { IntraOpThreads = 1 });
+```
+
+A session is not thread-safe. If you serialize access to it, 1–2 intra-op threads is enough (idle pool threads spin).
+`0` (the default) keeps the ONNX Runtime default.
+
+---
+
 ## 📚 API Highlights
 
 ### **Identify a file**
